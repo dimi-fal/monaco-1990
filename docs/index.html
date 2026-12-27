@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monaco 1990 · Six-camera replay</title>
+<meta name="description" content="Switch between six cameras during an independent Blender reconstruction of the 1990 Monaco onboard. Explore the hairpin with estimated telemetry.">
+<meta property="og:title" content="Monaco 1990 · Six-camera replay">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dimi-fal.github.io/monaco-1990/">
+<meta property="og:description" content="Switch from the shoulder camera to the driver’s eye, front axle or hands at any point in the lap.">
+<meta property="og:image" content="https://dimi-fal.github.io/monaco-1990/media/cover.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css?v=149690c2d2">
+<main id="viewer">
+<header><button id="home" aria-label="Return to start" class="brand"><div class="mark"></div><h1 id="title">LAP REPLAY</h1><span id="year"></span></button>
+<nav><button id="link" hidden>Copy moment</button><button id="grid" aria-pressed="false">Multiview</button><button id="hud" aria-pressed="true">Instruments</button><button id="screen">Full screen</button></nav></header>
+<section id="empty" hidden><h2>Load synchronized camera angles</h2><p>Select two or more local video files with the same start time and duration.</p><label>Frames per second <input type="number" value="25" id="fps" min="1" max="120" step="any"></label><input id="files" type="file" multiple accept="video/*"><p>Files stay on your device.</p></section>
+<div id="session" hidden>
+<section id="intro">
+<img id="hero" alt=""><div id="introcopy">
+<div class="kicker"><div class="mark"></div> Interactive lap replay</div>
+<h2><span id="event"></span><i id="date"></i></h2>
+<p id="info"></p><button id="start" disabled>▶ &nbsp; Start lap</button></div>
+<div id="introfoot"><span id="note"></span><span id="run"></span></div></section>
+<section id="stage"><div id="feeds"></div>
+<div class="overlay" id="gauges"><div id="map"><svg><polyline id="track"></polyline><circle id="dot"/></svg><b id="place"></b></div>
+<div id="dash"><small>Estimated telemetry</small><span class="fast"><b id="speed"></b> km/h</span><div class="scale"><div id="meter"></div></div><div><span>RPM</span><b id="rpm"></b></div><div><span>Lateral</span><b id="lat"></b></div><div id="steerrow"><span>Steering</span><b id="steer"></b></div></div></div></section>
+<section class="transport"><div id="angles" aria-label="Camera selection"></div><div class="timeline"><input id="seek" type="range" min="0" value="0" step="1" aria-label="Seek by frame"><div id="ticks"></div></div>
+<div class="bar"><button id="play">▶ Play</button><output id="clock"></output>
+<select id="chapter" aria-label="Jump to corner"><option value="">Corners</option></select>
+<select id="rate" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option selected value="1">1×</option><option value="1.5">1.5×</option></select>
+<button id="sound" aria-pressed="true">Sound on</button></div></section>
+
+</div><p id="status" role="status"></p></main>
+<script src="session.js?v=ab90c88a29"></script><script src="replay.js?v=4e18e3d153"></script></html>
