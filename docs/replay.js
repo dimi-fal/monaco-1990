@@ -20,7 +20,7 @@ function launch(config){
     for(const n of [document.querySelector('header'),byId('stage'),document.querySelector('.transport')])n.inert=open;
   }
   openIntro(true);
-  byId('home').onclick=()=>{master.pause();seek(0);openIntro(true)};
+  byId('home').onclick=()=>{halt();seek(0);openIntro(true)};
   byId('start').onclick=()=>{
     openIntro(false);
     if(!document.fullscreenElement && document.fullscreenEnabled)viewer.requestFullscreen().catch(()=>{});
@@ -76,7 +76,40 @@ function launch(config){
       if(!hold&&v.paused&&!v.ended)play(v);
     }
   }
+  // The soundtrack is the clock, so it waits whenever a visible camera is still loading.
+  let waiting=false,lateSince=0,reserve=1.5,loaded=0,grewAt=0;
+  const late=v=>!v.error&&!v.ended&&(v.readyState<3||v.seeking||Math.abs(master.currentTime-v.currentTime)>.25);
+  function ahead(v){
+    const t=v.currentTime,b=v.buffered;
+    for(let i=0;i<b.length;i++)if(b.start(i)<=t+.1&&b.end(i)>t)return b.end(i)>=v.duration-.1?Infinity:b.end(i)-t;
+    return 0
+  }
+  function gate(now=false){
+    if(!config.audio||!total)return;
+    const shown=cams.filter(c=>!c.box.hidden).map(c=>c.v),time=performance.now();
+    if(waiting){
+      if(now){loaded=0;grewAt=time}
+      // Browsers may stop buffering while paused, so a ready frame is enough once loading stalls.
+      const sum=shown.reduce((n,v)=>n+Math.min(ahead(v),reserve),0);
+      if(sum>loaded+.01){loaded=sum;grewAt=time}
+      const settled=time-grewAt>2000;
+      if(shown.every(v=>v.error||v.ended||(!late(v)&&(settled||ahead(v)>=reserve)))){
+        waiting=false;lateSince=0;
+        reserve=Math.min(6,reserve*2); // Buffer more after each stall until the view or position changes.
+        play(master)
+      }
+      return
+    }
+    if(master.paused||master.ended||master.duration-master.currentTime<.5||!shown.some(late)){lateSince=0;return}
+    lateSince=lateSince||time;
+    if(now||time-lateSince>150){waiting=true;loaded=0;grewAt=time;master.pause();byId('play').textContent='Loading…'}
+  }
+  function halt(){
+    waiting=false;lateSince=0;master.pause();
+    byId('play').textContent='▶ Play'
+  }
   function view(i,multi){
+    reserve=1.5;
     chosen=i;grid=multi;
     viewer.classList.toggle('multi',grid);
     byId('grid').setAttribute('aria-pressed',String(grid));
@@ -85,18 +118,19 @@ function launch(config){
       card.setAttribute('aria-pressed',String(i===j));
       box.classList.toggle('active',i===j);
     });
-    sync(true)
+    sync(true);gate(true)
   }
   function toggle(){
     if(!total)return;
-    if(master.paused){if(lastFrame>=total-1)seek(0);play(master)}
-    else master.pause()
+    if(waiting)halt();
+    else if(master.paused){if(lastFrame>=total-1)seek(0);play(master);gate(true)}
+    else halt()
   }
   function seek(frame){
     if(!total)return;
     frame=Math.max(0,Math.min(frame,total-1));
-    master.currentTime=(frame+.05)/fps;
-    paint(frame);sync(true)
+    master.currentTime=(frame+.05)/fps;reserve=1.5;
+    paint(frame);sync(true);gate(true)
   }
   function clock(t){
     const c=Math.round(t*100);
@@ -156,7 +190,7 @@ function launch(config){
     }
   }
   master.onplay=()=>{byId('play').textContent='Ⅱ Pause';sync(true)};
-  master.onpause=()=>{byId('play').textContent='▶ Play';sync(true)};
+  master.onpause=()=>{if(!waiting)byId('play').textContent='▶ Play';sync(true)};
   menu.onchange=()=>{seek(+menu.value);menu.value='';menu.blur()};
   byId('rate').onchange=e=>{master.playbackRate=+e.target.value;cams.forEach(({v})=>v.playbackRate=+e.target.value);e.target.blur()};
   byId('grid').onclick=()=>view(chosen,!grid);
@@ -174,14 +208,14 @@ function launch(config){
     if(e.key===' ')toggle();
     else if(e.key.toLowerCase()==='m')view(chosen,!grid);
     else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
-      master.pause();seek(lastFrame+(e.key==='ArrowRight'?1:-1))
+      halt();seek(lastFrame+(e.key==='ArrowRight'?1:-1))
     }else if(+e.key>=1&&+e.key<=cams.length)view(+e.key-1,false);
     else return;
     e.preventDefault()
   };
   function update(){
     if(total&&!master.seeking){
-      paint(Math.min(total-1,Math.floor(master.currentTime*fps+1e-5)));sync()
+      paint(Math.min(total-1,Math.floor(master.currentTime*fps+1e-5)));sync();gate()
     }
     requestAnimationFrame(update)
   }
